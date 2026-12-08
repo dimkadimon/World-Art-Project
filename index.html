@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f4ef">
+  <meta name="description" content="One canvas, a world of hands. Add your mark to the World Art Project.">
+  <title>World Art Project — One canvas, everywhere</title>
+  <style>
+    :root{color-scheme:light;--paper:#f6f4ef;--ink:#24251f;--muted:#77786f;--line:#deddd5;--accent:#ef674b;--green:#537d64;--card:#fffefa;--shadow:0 12px 34px rgba(45,43,34,.08)}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}body{padding:0 22px 28px}.page{max-width:1180px;margin:0 auto}.topbar{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px;font-size:14px;font-weight:750;letter-spacing:-.02em}.brand-mark{height:34px;width:34px;border-radius:50%;display:grid;place-items:center;background:#24251f;color:white;font-size:17px}.top-note{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}.live-dot{width:8px;height:8px;border-radius:50%;background:#d1a24f}.live-dot.connected{background:#5d9b6c;box-shadow:0 0 0 4px #5d9b6c1c}.hero{padding:34px 0 24px;display:flex;justify-content:space-between;align-items:end;gap:20px}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-weight:750;font-size:10px;color:var(--accent);margin-bottom:9px}.hero h1{font-size:clamp(30px,4.5vw,52px);line-height:1.04;letter-spacing:-.055em;margin:0;font-weight:760}.hero p{color:var(--muted);margin:12px 0 0;font-size:14px;line-height:1.55}.counter{text-align:right;white-space:nowrap;padding-bottom:4px}.counter strong{font-size:21px;letter-spacing:-.04em;display:block}.counter span{font-size:11px;color:var(--muted)}.studio{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:20px;align-items:start}.canvas-shell{padding:12px;background:var(--card);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}.canvas-wrap{width:100%;height:min(66vh,650px);min-height:390px;position:relative;border-radius:9px;overflow:hidden;background-color:#fff;background-image:radial-gradient(#e7e5df 0.75px,transparent .75px);background-size:16px 16px;touch-action:none;cursor:crosshair}.canvas-wrap canvas{width:100%;height:100%;display:block;touch-action:none}.canvas-caption{display:flex;justify-content:space-between;gap:12px;padding:10px 2px 0;font-size:10px;color:#8a8a81}.controls{display:flex;flex-direction:column;gap:12px}.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:17px 16px}.panel h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 14px;color:#77786f}.selected-color{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;margin-bottom:13px}.color-preview{height:22px;width:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #d8d6cf}.palette{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.swatch{width:29px;height:29px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px #00000014;position:relative;padding:0;transition:transform .15s}.swatch:hover{transform:scale(1.1)}.swatch[aria-pressed="true"]:after{content:"";position:absolute;inset:-4px;border:1.5px solid #24251f;border-radius:50%}.size-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px}.size-value{font-variant-numeric:tabular-nums;color:var(--muted)}input[type=range]{width:100%;accent-color:var(--ink);height:4px;cursor:pointer}.size-preview{height:54px;margin-top:13px;border-radius:9px;background:#f5f4ef;display:grid;place-items:center}.preview-dot{border-radius:50%;background:#24251f;transition:width .12s,height .12s}.help{font-size:11px;line-height:1.6;color:var(--muted);margin:0}.footer{padding:23px 2px 0;display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:10px}.footer b{color:var(--ink);font-weight:650}.footer a{color:inherit;text-decoration:none}.connection{font-size:10px;color:var(--muted);line-height:1.45;margin-top:12px;display:flex;align-items:flex-start;gap:7px}.connection .live-dot{flex:0 0 8px;margin-top:3px}.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);opacity:0;transition:.2s;background:#24251f;color:white;border-radius:99px;padding:10px 16px;font-size:12px;pointer-events:none;z-index:3}.toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:760px){body{padding:0 14px calc(16px + env(safe-area-inset-bottom))}.topbar{height:64px}.top-note{font-size:10px}.hero{padding:26px 0 18px;align-items:start}.hero p{font-size:12px;max-width:250px}.counter strong{font-size:17px}.counter span{font-size:9px}.studio{grid-template-columns:1fr;gap:10px}.canvas-shell{padding:8px;border-radius:14px}.canvas-wrap{height:min(56vh,560px);min-height:300px}.canvas-caption{font-size:9px;padding-top:8px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}.panel{padding:13px;border-radius:13px}.panel h2{margin-bottom:11px;font-size:10px}.swatch{width:26px;height:26px}.palette{gap:7px}.selected-color{font-size:11px;margin-bottom:10px}.size-preview{height:36px;margin-top:9px}.help{grid-column:1/-1;font-size:10px}.connection{grid-column:1/-1;margin-top:0}.footer{padding-top:15px}.brand{font-size:12px}.brand-mark{width:30px;height:30px}}
+    @media(max-width:380px){.hero h1{font-size:29px}.counter{display:none}.canvas-wrap{min-height:270px}.swatch{width:23px;height:23px}}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span> WORLD ART PROJECT</div>
+      <div class="top-note"><span class="live-dot" id="headerDot"></span><span id="headerStatus">Starting canvas…</span></div>
+    </header>
+    <section class="hero" aria-labelledby="title">
+      <div><div class="eyebrow">A little mark from everywhere</div><h1 id="title">One canvas.<br>One whole world.</h1><p>Pick a colour. Choose your brush. Leave something lovely for the next person.</p></div>
+      <div class="counter"><strong id="markCount">0</strong><span>marks on this canvas</span></div>
+    </section>
+    <section class="studio" aria-label="Shared drawing canvas and controls">
+      <div class="canvas-shell">
+        <div class="canvas-wrap" id="canvasWrap"><canvas id="canvas" aria-label="Shared drawing canvas. Draw with your mouse, finger, or stylus."></canvas></div>
+        <div class="canvas-caption"><span>YOUR MARK JOINS EVERYONE'S</span><span>DRAW SLOW · MAKE IT YOURS</span></div>
+      </div>
+      <aside class="controls" aria-label="Drawing controls">
+        <section class="panel"><h2>Colour</h2><div class="selected-color"><span class="color-preview" id="colorPreview"></span><span id="colorName">Midnight</span></div><div class="palette" id="palette" role="group" aria-label="Choose a colour"></div></section>
+        <section class="panel"><h2>Brush size</h2><div class="size-row"><label for="brushSize">Your stroke</label><span class="size-value"><span id="sizeLabel">8</span> px</span></div><input id="brushSize" type="range" min="2" max="28" value="8" aria-label="Brush size"><div class="size-preview" aria-hidden="true"><span class="preview-dot" id="previewDot"></span></div></section>
+        <p class="help">No undo, no rules. Just you and the canvas. Every little line becomes part of the bigger picture.</p>
+        <div class="connection"><span class="live-dot" id="connectionDot"></span><span id="connectionText">Connecting to the shared canvas…</span></div>
+      </aside>
+    </section>
+    <footer class="footer"><span>Made by <b>all of us</b>, from wherever we are.</span><span>WORLD ART PROJECT · EST. NOW</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module">
+    import { firebaseConfig } from './firebase-config.js';
+    const COLORS=[{name:'Midnight',hex:'#252521'},{name:'Tomato',hex:'#ed654b'},{name:'Sunshine',hex:'#e9b84c'},{name:'Leaf',hex:'#62886a'},{name:'Ocean',hex:'#5687a1'},{name:'Lilac',hex:'#9d84b5'},{name:'Rose',hex:'#d7808b'},{name:'Tangerine',hex:'#e9914e'},{name:'Sky',hex:'#8ab8ca'},{name:'Cloud',hex:'#d5d1c7'}];
+    const canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d'), wrap=document.getElementById('canvasWrap');
+    const palette=document.getElementById('palette'), countEl=document.getElementById('markCount');
+    let color=COLORS[0], brush=8, drawing=false, current=null, strokes=[], db=null, clientId=crypto.randomUUID?.()||String(Math.random()).slice(2), toastTimer;
+    const normalizedConfig=firebaseConfig && firebaseConfig.apiKey && !String(firebaseConfig.apiKey).includes('PASTE_');
+    function setStatus(text,connected=false){document.getElementById('headerStatus').textContent=text;document.getElementById('headerDot').classList.toggle('connected',connected);document.getElementById('connectionDot').classList.toggle('connected',connected);document.getElementById('connectionText').textContent=text}
+    function showToast(text){const el=document.getElementById('toast');el.textContent=text;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
+    function renderPalette(){COLORS.forEach((c,i)=>{const b=document.createElement('button');b.className='swatch';b.type='button';b.style.background=c.hex;b.title=c.name;b.setAttribute('aria-label',c.name);b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{color=c;document.getElementById('colorName').textContent=c.name;document.getElementById('colorPreview').style.background=c.hex;palette.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true')});palette.appendChild(b)});document.getElementById('colorPreview').style.background=color.hex}
+    function resize(){const r=wrap.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);redraw()}
+    function drawStroke(s){if(!s||!s.points?.length)return;const w=wrap.clientWidth,h=wrap.clientHeight;ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineWidth=s.size*(w/1000);ctx.lineCap='round';ctx.lineJoin='round';if(s.points.length===1){const p=s.points[0];ctx.beginPath();ctx.arc(p.x*w,p.y*h,Math.max(ctx.lineWidth/2,.7),0,Math.PI*2);ctx.fill();return}ctx.beginPath();ctx.moveTo(s.points[0].x*w,s.points[0].y*h);for(let i=1;i<s.points.length;i++)ctx.lineTo(s.points[i].x*w,s.points[i].y*h);ctx.stroke()}
+    function redraw(){ctx.clearRect(0,0,wrap.clientWidth,wrap.clientHeight);for(const s of strokes)drawStroke(s);if(current)drawStroke(current)}
+    function point(e){const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
+    canvas.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;canvas.setPointerCapture(e.pointerId);current={color:color.hex,size:brush,points:[point(e)],clientId};redraw()});
+    canvas.addEventListener('pointermove',e=>{if(!drawing||!current)return;e.preventDefault();current.points.push(point(e));redraw()});
+    async function finish(){if(!drawing||!current)return;drawing=false;const stroke=current;current=null;strokes.push(stroke);redraw();countEl.textContent=strokes.length;if(db){try{const {ref,push,set}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');await set(push(ref(db,'canvas/strokes')),{...stroke,createdAt:Date.now()})}catch(err){console.error(err);setStatus('You’re offline — this mark hasn’t synced',false);showToast('Couldn’t sync yet. Your canvas is still here on this device.')}}}
+    canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);canvas.addEventListener('lostpointercapture',finish);
+    document.getElementById('brushSize').addEventListener('input',e=>{brush=Number(e.target.value);document.getElementById('sizeLabel').textContent=brush;const px=Math.max(4,brush*1.35);document.getElementById('previewDot').style.width=px+'px';document.getElementById('previewDot').style.height=px+'px'});
+    renderPalette();document.getElementById('brushSize').dispatchEvent(new Event('input'));new ResizeObserver(resize).observe(wrap);resize();
+    if(normalizedConfig){
+      try{const [{initializeApp},{getDatabase,ref,onChildAdded,onValue}] = await Promise.all([import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js')]);const app=initializeApp(firebaseConfig);db=getDatabase(app);const listRef=ref(db,'canvas/strokes');onChildAdded(listRef,snap=>{const s=snap.val();if(!s)return;if(s.clientId===clientId)return;strokes.push(s);drawStroke(s);countEl.textContent=strokes.length});onValue(ref(db,'.info/connected'),snap=>{const ok=!!snap.val();setStatus(ok?'Shared canvas is live':'Reconnecting to the shared canvas…',ok)});
+      }catch(err){console.error(err);setStatus('Could not connect — check your Firebase setup',false)}
+    }else{setStatus('Local preview · connect Firebase to share globally',false)}
+  </script>
+</body>
+</html>
