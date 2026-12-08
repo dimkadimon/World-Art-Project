@@ -27,4 +27,12 @@ The config's placeholder API key prevents global sync until you replace it. With
 
 The included database rules intentionally allow anyone to read and write strokes, so a visitor can join without an account. This is appropriate for a frictionless public experiment, **not** a vandalism-resistant production service. Anyone who finds the database endpoint could flood or alter data. Firebase quotas and billing controls apply. Before a high-traffic launch, add Firebase App Check and a small authenticated/rate-limited write service, and set budget alerts. Never put private service credentials in this static site.
 
-The canvas stores normalized stroke points so marks remain in place across screen sizes. Each finished stroke is saved as one database record. There is no undo, eraser, or reset control by design.
+The canvas stores normalized stroke points so marks remain in place across screen sizes. Each finished stroke is saved as one database record.
+
+## Controls
+
+- **Colour** — 10 paint colours plus **White**, which works as a local cleaner: it rubs marks out of your own view (canvas pixels are made transparent rather than painted over). White strokes are synced like any other stroke, so the cleaned area also stays clean on other screens and after a reload.
+- **Brush size** — 2–28 px, scaled to the canvas width so it looks the same on phones and desktops.
+- **Undo (this session only)** — removes your own most recent mark, one press at a time, and also deletes it from the shared canvas. It never touches anyone else's marks, other visitors' strokes cannot be undone from your browser, and the stack is cleared when you reload. Keyboard: `Ctrl`/`Cmd` + `Z`.
+- **Zoom** — on-screen `−` / `+` buttons, the percentage chip in the middle to reset to 100%, `Ctrl`/`Cmd` + scroll wheel on desktop, and two-finger pinch on touch screens. Zoom is purely a local view: it does not change what other visitors see, and zoomed-in drawing stays accurate because pointer positions are mapped through the current zoom and pan.
+
