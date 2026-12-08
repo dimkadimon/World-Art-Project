@@ -31,13 +31,14 @@ The canvas stores normalized stroke points so marks remain in place across scree
 
 ## Pages
 
-- `index.html` — the shared canvas and drawing controls.
-- `about.html` — the idea behind the project: one artwork, made by everyone, where every contribution counts.
+- `index.html` — the landing page: the idea behind the project (one artwork, made by everyone, where every contribution counts), with tabs and an “Add your mark” button leading to the canvas.
+- `canvas.html` — the shared canvas and drawing controls.
+- `about.html` — a redirect to `index.html`, kept so older links to the About page don't break.
 
 ## Controls
 
 - **Colour** — 12 swatches (Midnight, Tomato, Sunshine, Leaf, Ocean, Lilac, Rose, Tangerine, Sky, Cloud, Cocoa, White). **White** acts as a cleaner: it rubs marks out of your own view by making canvas pixels transparent rather than painting over them. White strokes sync like any other stroke, so a cleaned area stays clean on other screens and after a reload.
-- **Brush** — shape (**circle** or **square**) and four sizes (Fine 3 px, Light 6 px, Bold 12 px, Broad 20 px). Nothing else to tune: pick a size and draw. Square strokes are stamped along the path so they keep hard, blocky edges instead of rounded caps.
+- **Brush** — fixed: one fine 3 px circle brush for everyone, no selector. Every mark is saved with that size and shape. Strokes drawn with the old square brush (before it was removed) still render with their blocky edges.
 - **Zoom** — on-screen `−` / `+` buttons, the percentage chip to reset to 100%, `Ctrl`/`Cmd` + scroll wheel on desktop, and two-finger pinch on touch screens. Zoom is a local view only; pointer positions are mapped through the current zoom and pan, so drawing stays accurate while zoomed in.
 - **Undo / redo (this session only)** — the pair of buttons sits below the colour panel. Undo removes your own most recent mark and deletes that record from the shared canvas; redo puts it back. Both reach only marks you made in this browser session, other visitors' strokes can never be undone from your browser, and the stacks are cleared when you reload. Drawing a new mark clears the redo stack. Keyboard: `Ctrl`/`Cmd` + `Z`, `Ctrl`/`Cmd` + `Shift` + `Z` or `Ctrl`/`Cmd` + `Y`, plus `+` / `-` for zoom.
 
