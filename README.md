@@ -29,6 +29,26 @@ The included database rules intentionally allow anyone to read and write strokes
 
 The canvas stores normalized stroke points so marks remain in place across screen sizes. Each finished stroke is saved as one database record.
 
+## Pages
+
+- `index.html` — the shared canvas and drawing controls.
+- `about.html` — the idea behind the project: one artwork, made by everyone, where every contribution counts.
+
+## Controls
+
+- **Colour** — 12 swatches (Midnight, Tomato, Sunshine, Leaf, Ocean, Lilac, Rose, Tangerine, Sky, Cloud, Cocoa, White). **White** acts as a cleaner: it rubs marks out of your own view by making canvas pixels transparent rather than painting over them. White strokes sync like any other stroke, so a cleaned area stays clean on other screens and after a reload.
+- **Brush** — shape (**circle** or **square**) and four sizes (Fine 3 px, Light 6 px, Bold 12 px, Broad 20 px). Nothing else to tune: pick a size and draw. Square strokes are stamped along the path so they keep hard, blocky edges instead of rounded caps.
+- **Zoom** — on-screen `−` / `+` buttons, the percentage chip to reset to 100%, `Ctrl`/`Cmd` + scroll wheel on desktop, and two-finger pinch on touch screens. Zoom is a local view only; pointer positions are mapped through the current zoom and pan, so drawing stays accurate while zoomed in.
+- **Undo / redo (this session only)** — the pair of buttons sits below the colour panel. Undo removes your own most recent mark and deletes that record from the shared canvas; redo puts it back. Both reach only marks you made in this browser session, other visitors' strokes can never be undone from your browser, and the stacks are cleared when you reload. Drawing a new mark clears the redo stack. Keyboard: `Ctrl`/`Cmd` + `Z`, `Ctrl`/`Cmd` + `Shift` + `Z` or `Ctrl`/`Cmd` + `Y`, plus `+` / `-` for zoom.
+
+The canvas stores normalized stroke points so marks remain in place across screen sizes. Each finished stroke is saved as one database record.
+
+## Important launch note
+
+The included database rules intentionally allow anyone to read and write strokes, so a visitor can join without an account. This is appropriate for a frictionless public experiment, **not** a vandalism-resistant production service. Anyone who finds the database endpoint could flood or alter data. Firebase quotas and billing controls apply. Before a high-traffic launch, add Firebase App Check and a small authenticated/rate-limited write service, and set budget alerts. Never put private service credentials in this static site.
+
+The canvas stores normalized stroke points so marks remain in place across screen sizes. Each finished stroke is saved as one database record.
+
 ## Controls
 
 - **Colour** — 10 paint colours plus **White**, which works as a local cleaner: it rubs marks out of your own view (canvas pixels are made transparent rather than painted over). White strokes are synced like any other stroke, so the cleaned area also stays clean on other screens and after a reload.
