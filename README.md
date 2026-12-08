@@ -37,7 +37,9 @@ The About page is the landing page — the project's idea comes first, the canva
 - `canvas.html` — the shared canvas and drawing controls.
 - `about.html` — a redirect to `index.html`, kept so older links still work.
 
-Both pages share an identical header: brand mark on the left, a two-tab pill switcher (About / Canvas) on the right. The tab pills are a fixed width, so the pair never changes size between pages, and the current tab is highlighted automatically from the URL. There is no connection indicator in the header — sync state is reported by a single plain line under the controls.
+Both pages share an identical header: brand mark on the left, a two-tab pill switcher (About / Canvas) on the right. The header CSS block is byte-identical in both files (look for the `SHARED HEADER` comment) and the page boxes match, so the brand, pills and their offsets are pixel-identical at every width — verified at 320, 360, 390, 414, 768, 1024, 1280 and 1600 px. Tab pills are a fixed width (92 px desktop, 72 px under 760 px, 64 px under 380 px) and the current tab is highlighted from the URL. Below 380 px the brand and pills shrink slightly instead of wrapping. There is no connection indicator in the header — sync state is reported by a single plain line under the controls.
+
+The headline on both pages is **One artwork for everyone**, set to fit on one line at every width (down to a 320 px phone).
 
 ## Controls
 
@@ -47,6 +49,8 @@ Both pages share an identical header: brand mark on the left, a two-tab pill swi
 - **Undo / redo (this session only)** — the pair of buttons sits below the colour panel. Undo removes your own most recent mark and deletes that record from the shared canvas; redo puts it back. Both reach only marks you made in this browser session, other visitors' strokes can never be undone from your browser, and the stacks are cleared when you reload. Drawing a new mark clears the redo stack. Keyboard: `Ctrl`/`Cmd` + `Z`, `Ctrl`/`Cmd` + `Shift` + `Z` or `Ctrl`/`Cmd` + `Y`, plus `+` / `-` for zoom.
 
 The canvas stores normalized stroke points so marks remain in place across screen sizes. Each finished stroke is saved as one database record.
+
+Colour is applied per stroke in `drawStroke()`: `strokeStyle`, `fillStyle` and `lineWidth` are set before any path is drawn (white switches to `destination-out` to erase). When editing that function keep it multi-line — a `//` comment at the end of a packed line will comment out the statements that follow it and every stroke will quietly fall back to black.
 
 ## Important launch note
 
