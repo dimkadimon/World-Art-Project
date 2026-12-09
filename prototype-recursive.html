@@ -35,6 +35,10 @@
   button.btn:hover{border-color:var(--ink)}
   button.btn:disabled{opacity:.42;cursor:default}
   button.btn:disabled:hover{border-color:var(--line)}
+  .hintchip{position:absolute;left:9px;bottom:9px;background:rgba(255,255,255,.94);border:1px solid var(--line);
+            color:var(--ink);font-size:10px;padding:6px 10px;border-radius:99px;pointer-events:none;z-index:6;
+            box-shadow:0 2px 8px rgba(45,43,34,.08);transition:opacity .25s;max-width:calc(100% - 18px)}
+  .hintchip.fade{opacity:0}
   .hint{font-size:10px;color:var(--muted);margin-top:9px;text-align:center;max-width:56ch;line-height:1.55}
   .hint b{color:var(--ink)}
   @media(max-width:430px){button.btn{padding:6px 8px;font-size:10px}.stage{width:min(96vw,calc(100vh - 178px))}}
@@ -56,7 +60,8 @@
     <button class="btn" id="undo">↶ Undo</button>
     <button class="btn" id="clear">Clear</button>
   </div>
-  <p class="hint"><b>Double-tap</b> (or double-click) a quadrant to enter it — it opens full screen and splits into four again.
+  <div class="hintchip" id="hintchip">Double-tap a quadrant to step inside</div>
+  <p class="hint"><b>Double-tap</b> (or double-click) any quadrant to enter it — it opens full screen and splits into four again.
      Drag to draw, a single tap leaves a dot. <b>↑</b>, a breadcrumb, <b>Esc</b> or a two-finger pinch-out takes you back out.</p>
 
 <script>
@@ -64,6 +69,7 @@ const MAXD=6;
 const cv=document.getElementById('cv'), stage=document.getElementById('stage');
 const ctx=cv.getContext('2d');
 const crumbs=document.getElementById('crumbs'), badge=document.getElementById('badge'), toastEl=document.getElementById('toast');
+const hintChip=document.getElementById('hintchip');
 const COLORS=['#252521','#ed654b','#e9b84c','#62886a','#5687a1','#ee5a8a'];
 
 let path=[];                                   // [0-3,...] current cell
@@ -71,9 +77,9 @@ let view={x:0,y:0,w:1,h:1};                    // stage-normalised rect currentl
 let animating=false;
 const entered=new Set();                       // cells somebody has opened
 const strokes=[], undoStack=[];
-let color=COLORS[1], drawing=false, cur=null, dot=null;
+let color=COLORS[1], drawing=false, cur=null;
 let lastTap=null;                              // {t,x,y,stroke}
-let taught=false;                              // has the double-tap hint been shown?
+const TAP_SLOP=14;                             // px a finger may wander and still count as a tap
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- geometry ---------- */
@@ -153,7 +159,7 @@ function draw(){
     }
   }
 
-  /* the next split, drawn faintly as an invitation, with quadrant hints */
+  /* the next split, drawn faintly as an invitation */
   if(path.length<MAXD){
     const {W,H}=size(), c=cellOf(path), [sx,sy]=toScreen(c.x,c.y);
     const w=c.w/view.w*W, h=c.h/view.h*H;
@@ -163,11 +169,6 @@ function draw(){
     ctx.moveTo(sx+w/2,sy); ctx.lineTo(sx+w/2,sy+h);
     ctx.moveTo(sx,sy+h/2); ctx.lineTo(sx+w,sy+h/2);
     ctx.stroke();
-    ctx.fillStyle='rgba(36,37,31,.20)';
-    ctx.font='600 10px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    [[0,.25,.25],[1,.75,.25],[2,.25,.75],[3,.75,.75]].forEach(([i,fx,fy])=>{
-      ctx.fillText(String(i), sx+w*fx, sy+h*fy);
-    });
     ctx.restore();
   }else{
     const {W,H}=size();
@@ -221,17 +222,19 @@ stage.addEventListener('pointerdown',e=>{
   e.preventDefault();
   stage.setPointerCapture?.(e.pointerId);
   const {W}=size(), c=cellOf(path);
-  stroke: {
-    drawing=true;
-    const q=pointOf(e);
-    cur={path:[...path], pts:[q.p], color, wRel:2.2*view.w/(W*c.w), abs:q.abs};
-    downInfo={t:performance.now(), x:e.clientX, y:e.clientY, moved:false, id:e.pointerId};
-  }
+  drawing=true;
+  const q=pointOf(e);
+  cur={path:[...path], pts:[q.p], color, wRel:2.2*view.w/(W*c.w), abs:q.abs};
+  downInfo={t:performance.now(), x:e.clientX, y:e.clientY, moved:false, id:e.pointerId};
   draw();
 });
 stage.addEventListener('pointermove',e=>{
   if(!drawing||!cur||!downInfo||e.pointerId!==downInfo.id) return;
-  if(!downInfo.moved && Math.hypot(e.clientX-downInfo.x, e.clientY-downInfo.y)>7) downInfo.moved=true;
+  const travel=Math.hypot(e.clientX-downInfo.x, e.clientY-downInfo.y);
+  if(!downInfo.moved){
+    if(travel<=TAP_SLOP) return;               // a fingertip always drifts: still a tap, no smear
+    downInfo.moved=true;
+  }
   const q=pointOf(e);
   cur.pts.push(q.p); cur.abs=q.abs;
   draw();
@@ -240,25 +243,26 @@ function endStroke(e){
   if(!drawing||!cur||!downInfo) return;
   const info=downInfo, s=cur;
   drawing=false; cur=null; downInfo=null;
-  const quickTap = !info.moved && (performance.now()-info.t)<420 && s.pts.length<=2;
+  /* a tap = the finger stayed inside the slop, however long it rested */
+  const isTap = !info.moved && s.pts.length===1;
+  if(isTap) s.pts=[s.pts[0]];
   commit(s);
+  if(!isTap){ lastTap=null; return; }
 
-  if(!quickTap){ lastTap=null; return; }
-
-  /* second quick tap in nearly the same place = enter that quadrant */
+  /* second tap in nearly the same place = enter that quadrant */
   const now=performance.now();
-  if(lastTap && now-lastTap.t<420 && Math.hypot(e.clientX-lastTap.x, e.clientY-lastTap.y)<48){
+  if(lastTap && now-lastTap.t<600 && Math.hypot(e.clientX-lastTap.x, e.clientY-lastTap.y)<56){
     removeStroke(lastTap.stroke); removeStroke(s);        // take back both dots
     const idx=childAt(s.abs);
     lastTap=null;
     if(idx===null) return;
     if(path.length>=MAXD){ toast('Deepest level — go up to explore more'); return; }
     setPath([...path,String(idx)]);
+    hintChip.classList.add('fade');
     toast('Inside cell '+[...path].map(Number).join(''));
     return;
   }
   lastTap={t:now, x:e.clientX, y:e.clientY, stroke:s};
-  if(!taught){ taught=true; toast('Tap the same spot again to step inside'); }
 }
 stage.addEventListener('pointerup',endStroke);
 stage.addEventListener('pointercancel',e=>{ if(drawing&&cur){ const s=cur; drawing=false;cur=null;downInfo=null; commit(s);} });
