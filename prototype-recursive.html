@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recursive canvas — prototype</title>
+<style>
+  :root{--paper:#f6f4ef;--ink:#24251f;--line:#deddd5;--muted:#77786f;--accent:#ef674b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px 14px 28px}
+  h1{font-size:15px;letter-spacing:-.01em;margin:0 0 3px;font-weight:750}
+  .sub{font-size:11px;color:var(--muted);margin:0 0 14px;text-align:center;max-width:52ch;line-height:1.5}
+  .stage{width:min(92vw,min(560px,calc(100vh - 210px)));aspect-ratio:1;position:relative;touch-action:none;cursor:crosshair;
+         background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(45,43,34,.10),inset 0 0 0 1px #deddd5;overflow:hidden;
+         background-image:radial-gradient(#ecebe5 .7px,transparent .7px);background-size:14px 14px}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  /* depth overlays: one grid per level, each cell hit-testable */
+  .grid{position:absolute;inset:0;display:grid;pointer-events:none}
+  .grid.on{pointer-events:auto}
+  .cell{position:relative;border:1px solid rgba(36,37,31,.18);display:grid;place-items:center;
+        transition:background .12s,box-shadow .12s;cursor:zoom-in}
+  .cell:hover{background:rgba(239,103,75,.10);box-shadow:inset 0 0 0 2px var(--accent)}
+  .cell .lbl{font-size:9px;letter-spacing:.08em;color:#9a9b91;opacity:.85;pointer-events:none;font-variant-numeric:tabular-nums}
+  .cell.filled .lbl{opacity:0}
+  .breadcrumb{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-size:11px;min-height:26px}
+  .crumb{background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 10px;cursor:pointer;font-variant-numeric:tabular-nums}
+  .crumb:hover{border-color:var(--ink)}
+  .crumb.cur{background:#24251f;color:#fff;border-color:#24251f;cursor:default}
+  .sep{color:#c2c1b8}
+  .bar{display:flex;gap:6px;margin-top:10px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:100%}
+  button.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;font-size:10.5px;font-weight:650;cursor:pointer;white-space:nowrap}
+  @media(max-width:420px){button.btn{padding:6px 8px;font-size:10px}.stage{width:min(94vw,calc(100vh - 190px))}}
+  button.btn:hover{border-color:var(--ink)}
+  .hint{font-size:10px;color:var(--muted);margin-top:10px;text-align:center;max-width:56ch;line-height:1.55}
+  .badge{position:absolute;left:10px;top:10px;background:rgba(36,37,31,.85);color:#fff;font-size:9.5px;letter-spacing:.06em;
+         padding:4px 8px;border-radius:99px;pointer-events:none;font-variant-numeric:tabular-nums;z-index:5}
+</style>
+</head>
+<body>
+  <h1>Recursive canvas</h1>
+  <p class="sub">Tap a quadrant to go inside it. Inside, draw. Every level splits 2×2 again — down to 5 levels of the same square.</p>
+
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div id="overlays"></div>
+    <div class="badge" id="badge"></div>
+  </div>
+
+  <div class="breadcrumb" id="crumbs"></div>
+  <div class="bar">
+    <button class="btn" id="up">↑ One level up</button>
+    <button class="btn" id="undo">↶ Undo</button>
+    <button class="btn" id="clear">Clear all</button>
+  </div>
+  <p class="hint">Switch between drawing and navigating. A mark belongs to the cell you were standing in: at the top level you see everything, and inside a cell its own marks are drawn full size while deeper ones show as faint dots.</p>
+
+<script>
+const MAXD=5;                       // levels deep
+const cv=document.getElementById('cv'), stage=document.getElementById('stage');
+const overlays=document.getElementById('overlays'), crumbs=document.getElementById('crumbs'), badge=document.getElementById('badge');
+const ctx=cv.getContext('2d');
+let path=[];                        // current cell path, e.g. ['0','3']
+let mode='draw';                    // 'draw' | 'browse'
+const strokes=[];                   // {path, pts:[[x,y]...], color, w}  x,y in 0..1 OF THAT CELL
+const undoStack=[];
+const COLORS=['#252521','#ed654b','#e9b84c','#62886a','#5687a1','#ee5a8a'];
+const entered=new Set();            // cells somebody has opened
+let color=COLORS[1], drawing=false, cur=null, maxDepthSeen=1;
+
+/* ---------- geometry ---------- */
+function cellOf(pathArr){                    // path -> {x,y,w,h} in stage-normalized 0..1
+  let x=0,y=0,w=1,h=1;
+  for(const d of pathArr){ const i=+d; const hw=w/2, hh=h/2;
+    x += (i===1||i===3)?hw:0; y += (i>=2)?hh:0; w=hw; h=hh; }
+  return {x,y,w,h};
+}
+function visible(strokePath){                // every stroke renders at its true position;
+  const a=strokePath.join('/'), b=path.join('/');   // when you drill in, the outer marks stay
+  if(!b) return true;                        // top level: show the whole tree
+  return a===b || a.startsWith(b+'/') || b.startsWith(a+'/');
+}
+/* ---------- render ---------- */
+function resize(){
+  const r=stage.getBoundingClientRect(), dpr=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  draw();
+}
+function draw(){
+  const r=stage.getBoundingClientRect(), W=r.width, H=r.height;
+  ctx.clearRect(0,0,W,H);
+  /* everything visible from the current cell outward */
+  for(const s of strokes){
+    if(!visible(s.path)) continue;
+    const c=cellOf(s.path);
+    // convert that cell's normalized coords into the current view
+    const vx=c.x*W, vy=c.y*H, vw=c.w*W, vh=c.h*H;
+    ctx.strokeStyle=s.color; ctx.lineWidth=s.w; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.beginPath();
+    s.pts.forEach(([nx,ny],i)=>{ const X=vx+nx*vw, Y=vy+ny*vh; i?ctx.lineTo(X,Y):ctx.moveTo(X,Y); });
+    if(s.pts.length===1){ const [nx,ny]=s.pts[0]; ctx.arc(vx+nx*vw,vy+ny*vh,s.w/2,0,Math.PI*2); ctx.fillStyle=s.color; ctx.fill(); }
+    else ctx.stroke();
+  }
+  /* entered cells get a faint wash so depth is visible at a glance */
+  for(const p of entered){
+    if(!visible(p.split('/'))) continue;
+    const cc=cellOf(p.split('/'));
+    ctx.fillStyle='rgba(239,103,75,.055)';
+    ctx.fillRect(cc.x*W,cc.y*H,cc.w*W,cc.h*H);
+  }
+  /* inside a cell: where the deeper marks are, as faint dots */
+  if(path.length){
+    for(const s of strokes){
+      const sp=s.path.join('/'), here=path.join('/');
+      if(!sp.startsWith(here+'/')) continue;
+      const cc=cellOf(s.path);
+      const [nx,ny]=s.pts[0]||[.5,.5];
+      ctx.beginPath(); ctx.arc((cc.x+nx*cc.w)*W,(cc.y+ny*cc.h)*H,2.4,0,Math.PI*2);
+      ctx.fillStyle='rgba(36,37,31,.28)'; ctx.fill();
+    }
+  }
+  /* the cell boundary of the current view + the next split preview */
+  const c=cellOf(path);
+  ctx.save();
+  ctx.strokeStyle='rgba(239,103,75,.55)'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+  ctx.strokeRect(c.x*W+1,c.y*H+1,c.w*W-2,c.h*H-2);
+  ctx.restore();
+  buildOverlays();
+  buildCrumbs();
+  badge.textContent = `LEVEL ${path.length+1} · cell ${path.length? path.map(Number).join('') : 'whole'}`;
+}
+function buildOverlays(){
+  overlays.innerHTML='';
+  if(path.length>=MAXD) return;
+  const g=document.createElement('div');
+  g.className='grid'+(mode==='browse'?' on':'');
+  g.style.gridTemplateColumns='1fr 1fr'; g.style.gridTemplateRows='1fr 1fr';
+  const c=cellOf(path);
+  // overlay covers only the current cell
+  g.style.inset='auto'; g.style.left=(c.x*100)+'%'; g.style.top=(c.y*100)+'%';
+  g.style.width=(c.w*100)+'%'; g.style.height=(c.h*100)+'%';
+  for(let i=0;i<4;i++){
+    const d=document.createElement('div');
+    d.className='cell';
+    const lbl=document.createElement('span'); lbl.className='lbl'; lbl.textContent=(path.join('')||'')+i;
+    d.appendChild(lbl);
+    d.addEventListener('click',()=>{ if(mode==='browse'){ path=[...path,String(i)]; entered.add(path.join('/')); draw(); } });
+    g.appendChild(d);
+  }
+  overlays.appendChild(g);
+  // overlays are pointer-events:none in draw mode, so they never block sketching
+  stage.dataset.mode=mode;
+}
+function buildCrumbs(){
+  crumbs.innerHTML='';
+  const mk=(p,label,cur)=>{ const b=document.createElement('button'); b.className='crumb'+(cur?' cur':''); b.textContent=label;
+    if(!cur) b.onclick=()=>{path=p;draw()}; return b; };
+  crumbs.appendChild(mk([],'Whole canvas',path.length===0));
+  path.forEach((d,i)=>{
+    crumbs.appendChild(Object.assign(document.createElement('span'),{className:'sep',textContent:'›'}));
+    crumbs.appendChild(mk(path.slice(0,i+1),'Cell '+(path.slice(0,i+1).map(Number).join('')),i===path.length-1));
+  });
+}
+/* ---------- drawing (only in draw mode) ---------- */
+function pos(e){ const r=cv.getBoundingClientRect(); const c=cellOf(path);
+  // pointer -> normalized inside the current cell
+  const X=(e.clientX-r.left)/r.width, Y=(e.clientY-r.top)/r.height;
+  return [Math.max(0,Math.min(1,(X-c.x)/c.w)), Math.max(0,Math.min(1,(Y-c.y)/c.h))];
+}
+stage.addEventListener('pointerdown',e=>{
+  if(mode!=='draw') return;
+  e.preventDefault(); drawing=true; stage.setPointerCapture(e.pointerId);
+  cur={path:[...path],pts:[pos(e)],color,w:2.2}; draw();
+});
+stage.addEventListener('pointermove',e=>{ if(!drawing||!cur)return; cur.pts.push(pos(e)); draw(); });
+function end(){ if(!drawing||!cur)return; drawing=false; strokes.push(cur); undoStack.push(cur); cur=null; draw(); }
+stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',end);
+
+/* ---------- controls ---------- */
+document.getElementById('up').onclick=()=>{ if(path.length){path=path.slice(0,-1);draw();} };
+document.getElementById('undo').onclick=()=>{ const s=undoStack.pop(); if(s){ const i=strokes.indexOf(s); if(i>-1)strokes.splice(i,1);} draw(); };
+document.getElementById('clear').onclick=()=>{ strokes.length=0; undoStack.length=0; draw(); };
+// going up: the ↑ button, the breadcrumb, or Escape. Deliberately NOT a double
+// tap — that fires on fast drill-down taps and cancels the navigation.
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&path.length){ path=path.slice(0,-1); draw(); } });
+
+/* mode switch: convenient key + a floating control */
+document.addEventListener('keydown',e=>{ if(e.key==='b'){ mode=mode==='draw'?'browse':'draw'; draw(); } });
+const modeBtn=document.createElement('button');
+modeBtn.className='btn'; modeBtn.style.marginTop='0';
+modeBtn.textContent='Mode: draw (press B)';
+modeBtn.onclick=()=>{ mode=mode==='draw'?'browse':'draw'; modeBtn.textContent='Mode: '+mode+' (press B)'; draw(); };
+document.querySelector('.bar').prepend(modeBtn);
+// colour swatches
+const bar=document.querySelector('.bar');
+COLORS.forEach((hex,i)=>{ const b=document.createElement('button'); b.className='btn sw'; b.dataset.hex=hex;
+  b.setAttribute('aria-label','colour '+hex); b.style.width='26px'; b.style.height='26px';
+  b.style.padding='0'; b.style.borderRadius='50%'; b.style.background=hex; b.style.borderColor='rgba(0,0,0,.12)';
+  if(i===1) b.style.boxShadow='0 0 0 2px #fff, 0 0 0 3.5px #24251f';
+  b.onclick=()=>{ color=hex; document.querySelectorAll('.sw').forEach(x=>x.style.boxShadow='');
+    b.style.boxShadow='0 0 0 2px #fff, 0 0 0 3.5px #24251f'; };
+  bar.appendChild(b); });
+
+new ResizeObserver(resize).observe(stage); resize();
+</script>
+</body>
+</html>
