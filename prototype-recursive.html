@@ -18,11 +18,10 @@
          background-image:radial-gradient(#ecebe5 .7px,transparent .7px);background-size:14px 14px;cursor:crosshair;
          -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .badge{position:absolute;left:9px;top:9px;background:rgba(36,37,31,.85);color:#fff;font-size:9.5px;letter-spacing:.06em;
-         padding:4px 8px;border-radius:99px;pointer-events:none;font-variant-numeric:tabular-nums;z-index:6;transition:opacity .2s}
-  .toast{position:absolute;left:50%;bottom:12px;transform:translate(-50%,8px);opacity:0;transition:.22s;
-         background:rgba(36,37,31,.9);color:#fff;font-size:10.5px;padding:7px 12px;border-radius:99px;pointer-events:none;z-index:7}
-  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .badge{display:inline-block;background:rgba(36,37,31,.85);color:#fff;font-size:9.5px;letter-spacing:.06em;
+         padding:4px 8px;border-radius:99px;pointer-events:none;font-variant-numeric:tabular-nums;margin-top:4px;max-width:100%}
+  .toast{display:inline-block;margin-top:2px;background:rgba(36,37,31,.9);color:#fff;font-size:10.5px;padding:7px 12px;border-radius:99px;pointer-events:none;opacity:0;transition:.22s;max-width:100%}
+  .toast.show{opacity:1}
 
   .breadcrumb{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:12px;font-size:11px;min-height:26px}
   .crumb{background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 10px;cursor:pointer;font-variant-numeric:tabular-nums;font-size:11px}
@@ -41,7 +40,8 @@
   .hintchip.fade{opacity:0}
   .hint{font-size:10px;color:var(--muted);margin-top:9px;text-align:center;max-width:56ch;line-height:1.55}
   .hint b{color:var(--ink)}
-  @media(max-width:430px){button.btn{padding:6px 8px;font-size:10px}.stage{width:min(96vw,calc(100vh - 178px))}}
+  @media(max-width:430px){button.btn{padding:6px 8px;font-size:10px}.stage{width:min(96vw,calc(100vh - 178px))}
+   .sw{width:20px!important;height:20px!important}.bar{gap:3px!important}}
 </style>
 </head>
 <body>
@@ -50,9 +50,7 @@
 
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
-    <div class="badge" id="badge"></div>
-    <div class="toast" id="toast"></div>
-  </div>
+      </div>
 
   <div class="breadcrumb" id="crumbs"></div>
   <div class="bar">
@@ -60,9 +58,11 @@
     <button class="btn" id="undo">↶ Undo</button>
     <button class="btn" id="clear">Clear</button>
   </div>
+  <div class="badge" id="badge"></div>
+  <div class="toast" id="toast"></div>
   <div class="hintchip" id="hintchip">Double-tap a quadrant to step inside</div>
   <p class="hint"><b>Double-tap</b> (or double-click) any quadrant to enter it — it opens full screen and splits into four again.
-     <b>Pinch out</b> to leave a cell, <b>pinch in</b> to go deeper into the quadrant between your fingers.
+     <b>Pinch out</b> (fingers spread) to go deeper, <b>pinch in</b> (fingers together) to go up.
      Drag to draw, a single tap leaves a dot. <b>↑</b>, a breadcrumb or <b>Esc</b> also take you back out.</p>
 
 <script>
@@ -292,8 +292,8 @@ COLORS.forEach((hex,i)=>{
   bar.appendChild(b);
 });
 
-/* Two-finger pinch navigates the tree: pinch OUT to leave a cell, pinch IN to go
-   deeper into the quadrant between your fingers.
+/* Two-finger pinch navigates the tree: fingers OUT to zoom deeper (zoom in),
+   fingers IN to go up (zoom out).
    Native touch events are used on purpose: Chrome coalesces simultaneous fingers
    into a single pointer event, so a pointer-based pinch never sees two fingers.
    Nothing is committed to the canvas while a pinch is in progress, so pinching
@@ -329,29 +329,21 @@ document.addEventListener('touchmove',e=>{
     if(Math.abs(ratio-1)<PINCH_REARM-1) pinch.fired=false;   /* springs back */
     return;
   }
-  if(ratio>PINCH_FIRE){                        /* pinch OUT -> go up a level */
-    pinch.fired=true; lastTap=null;
-    if(path.length){ setPath(path.slice(0,-1)); toast('Out one level'); }
-    else toast('You are already at the whole canvas');
-  }else if(ratio<1/PINCH_FIRE){                 /* pinch IN -> go into the quadrant between the fingers */
+  if(ratio>PINCH_FIRE){                        /* pinch OUT -> go deeper (fingers spread = zoom in) */
     pinch.fired=true; lastTap=null;
     if(path.length>=MAXD){ toast('Deepest level — go up to explore more'); return; }
     const c=cellOf(path), r=cv.getBoundingClientRect(), S=size();
-      const absX=view.x+((cx-r.left)/S.W)*view.w, absY=view.y+((cy-r.top)/S.H)*view.h;
+    const absX=view.x+((cx-r.left)/S.W)*view.w, absY=view.y+((cy-r.top)/S.H)*view.h;
     const ux=(absX-c.x)/c.w, uy=(absY-c.y)/c.h;
     if(ux<0||ux>1||uy<0||uy>1){ toast('Pinch over the canvas to go deeper'); return; }
     const idx=(uy>=.5?2:0)+(ux>=.5?1:0);
     setPath([...path,String(idx)]);
     hintChip.classList.add('fade');
     toast('Inside cell '+path.map(Number).join(''));
-  }
-},{passive:false});
-
-['touchend','touchcancel'].forEach(evt=>document.addEventListener(evt,e=>{
-  if(e.touches.length<2) pinch=null;
-  if(e.touches.length===0 && multiTouch){
-    lastTap=null;            /* a pinch's release must not pair with a later tap */
-    multiTouch=false;
+  }else if(ratio<1/PINCH_FIRE){                 /* pinch IN -> go up (fingers close = zoom out) */
+    pinch.fired=true; lastTap=null;
+    if(path.length){ setPath(path.slice(0,-1)); toast('Out one level'); }
+    else toast('You are already at the whole canvas');
   }
 },{passive:false}));
 
