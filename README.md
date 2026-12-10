@@ -28,6 +28,10 @@ The config's placeholder API key prevents global sync until you replace it. With
 - [`DESIGN-NOTES.md`](DESIGN-NOTES.md) — measured capacity (100 simultaneous visitors on Spark, ~156k strokes stored, but ~1,000–2,000 marks before page weight becomes the real ceiling), a plan for adding tools without letting anyone destroy the artwork, and the maths of a recursive 2×2 canvas.
 - [`prototype-recursive.html`](prototype-recursive.html) — the standalone prototype the live canvas grew out of (no sync). Kept for reference; the real thing is `canvas.html`.
 
+## Counters
+
+Above the canvas, two numbers sit side by side: **marks on this canvas** (how many strokes exist) and **hands behind them** (how many unique contributors). The contributor count is derived by counting distinct `clientId` values across the strokes already on screen — no extra records, no writes, and nothing is ever removed in order to compute it. Remote additions and removals both live-sync, so the two numbers agree for every visitor.
+
 ## Important launch note
 
 The included database rules intentionally allow anyone to read and write strokes, so a visitor can join without an account. This is appropriate for a frictionless public experiment, **not** a vandalism-resistant production service. Anyone who finds the database endpoint could flood or alter data. Firebase quotas and billing controls apply. Before a high-traffic launch, add Firebase App Check and a small authenticated/rate-limited write service, and set budget alerts. Never put private service credentials in this static site.
