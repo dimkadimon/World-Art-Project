@@ -38,9 +38,9 @@ The canvas stores normalized stroke points so marks remain in place across scree
 
 The About page is the landing page — the project's idea comes first, the canvas is one tap away.
 
-- `index.html` — landing page: the argument for one shared artwork and a call to add your mark. The **Add your mark** button and the **Canvas** tab both lead to the recursive canvas.
-- `canvas.html` — **the recursive canvas**: the main experience. You start with the whole artwork and double-tap a quadrant to step inside it; each cell opens full screen and splits into four again, six levels deep. Drawing works at every level and every mark syncs to the shared canvas.
-- `simple.html` — **the simple canvas**, kept as its own page: one flat canvas, one zoom range, no levels. Same palette, same brush, same undo rules, and it shares the same database as the recursive canvas while never drawing anyone's recursive marks (records are tagged `mode: 'recursive'` and filtered on the other side).
+- `index.html` — landing page: the argument for one shared artwork and a call to add your mark. The **Add your mark** button and the **Canvas** tab both lead to the shared canvas.
+- `canvas.html` — **the shared canvas**: one flat canvas for everyone, 12 colours, zoom, and undo/redo.
+- `prototype-recursive.html` — **the recursive experiment**, an optional side page (not in the tabs). Double-tap a quadrant to step inside it; a cell opens full screen and splits into four, six levels deep, with map-style pinch zoom and breadcrumbs. It writes to the same database, tagged `mode: 'recursive'`, and each page filters out the other's records so both can share one list without drawing each other's geometry.
 - `about.html` — a redirect to `index.html`, kept so older links still work.
 
 Both pages share an identical header: brand mark on the left, a two-tab pill switcher (About / Canvas) on the right. The header CSS block is byte-identical in both files (look for the `SHARED HEADER` comment) and the page boxes match, so the brand, pills and their offsets are pixel-identical at every width — verified at 320, 360, 390, 414, 768, 1024, 1280 and 1600 px. Tab pills are a fixed width (92 px desktop, 72 px under 760 px, 64 px under 380 px) and the current tab is highlighted from the URL. Below 380 px the brand and pills shrink slightly instead of wrapping. There is no connection indicator in the header — sync state is reported by a single plain line under the controls.
@@ -49,7 +49,7 @@ The headline on both pages is **One artwork for everyone**, set to fit on one li
 
 ## Controls
 
-### Recursive canvas (`canvas.html`)
+### Recursive experiment (`prototype-recursive.html`)
 
 - **Enter a quadrant** — double-tap (or double-click) any quadrant. It opens full size and splits into four. Six levels deep; the badge above the canvas always says where you are (`LEVEL 3 · cell 11`).
 - **Zoom** — map-style pinch: spreading two fingers zooms **in**, closing them zooms **out**, and the view follows your fingers continuously rather than jumping. Pinching never leaves a mark.
@@ -58,9 +58,9 @@ The headline on both pages is **One artwork for everyone**, set to fit on one li
 - Everything sits outside the drawing surface: the level badge, any message, and the hint chip are all in normal flow above and below it, so nothing ever covers the canvas.
 - The level badge and the transient messages share one fixed-height slot, so a message appearing can never shift the canvas.
 
-### Simple canvas (`simple.html`)
+### Shared canvas (`canvas.html`)
 
-- **Colour** — 12 swatches (Midnight, Tomato, Sunshine, Leaf, Ocean, Lilac, Rose, Tangerine, Sky, Cloud, Cocoa, White). **White** acts as a cleaner: it rubs marks out of your own view by making canvas pixels transparent rather than painting over them. White strokes sync like any other stroke, so a cleaned area stays clean on other screens and after a reload.
+- **Colour** — 12 round swatches in a single row that scales with the screen (Midnight, Tomato, Sunshine, Leaf, Ocean, Lilac, Rose, Tangerine, Sky, Cloud, Cocoa, White). **White** acts as a cleaner: it rubs marks out of your own view by making canvas pixels transparent rather than painting over them. White strokes sync like any other stroke, so a cleaned area stays clean on other screens and after a reload.
 - **Brush** — fixed: one fine 3 px round brush for everyone, no shape or size selector. The line scales with the canvas width (with a 1.25 px floor so it stays visible on small phones). Strokes recorded earlier with the old square brush still render with their blocky edges.
 - **Zoom** — on-screen `−` / `+` buttons, the percentage chip to reset to 100%, `Ctrl`/`Cmd` + scroll wheel on desktop, and two-finger pinch on touch screens. Zoom is a local view only; pointer positions are mapped through the current zoom and pan, so drawing stays accurate while zoomed in.
 - **Undo / redo (this session only)** — the pair of buttons sits below the colour panel. Undo removes your own most recent mark and deletes that record from the shared canvas; redo puts it back. Both reach only marks you made in this browser session, other visitors' strokes can never be undone from your browser, and the stacks are cleared when you reload. Drawing a new mark clears the redo stack. Keyboard: `Ctrl`/`Cmd` + `Z`, `Ctrl`/`Cmd` + `Shift` + `Z` or `Ctrl`/`Cmd` + `Y`, plus `+` / `-` for zoom.
